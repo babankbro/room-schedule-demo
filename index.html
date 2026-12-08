@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ตารางการใช้ห้องประชุมรายสัปดาห์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. การ์ดสรุป 4 ใบ (ด้านบนสุด) -->
+    <section class="kpi-grid" aria-label="สรุปภาพรวมการใช้ห้องประชุม">
+      <article class="kpi-card kpi-card-total">
+        <div class="kpi-header">
+          <span class="kpi-label">จำนวนการจองทั้งหมด</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpi-total-bookings" class="kpi-value">-</span>
+          <span class="kpi-unit">รายการ</span>
+        </div>
+        <p id="kpi-total-sub" class="kpi-sub">กำลังโหลดข้อมูล...</p>
+      </article>
+
+      <a id="kpi-conflict-card" class="kpi-card kpi-card-conflict" href="#conflict-section">
+        <div class="kpi-header">
+          <span class="kpi-label">จำนวนคู่ที่ชนกัน</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpi-conflict-pairs" class="kpi-value">-</span>
+          <span class="kpi-unit">คู่</span>
+        </div>
+        <p id="kpi-conflict-sub" class="kpi-sub">กำลังตรวจสอบเวลาซ้อนทับ...</p>
+      </a>
+
+      <article id="kpi-top-room-card" class="kpi-card kpi-card-room">
+        <div class="kpi-header">
+          <span class="kpi-label">ห้องที่ถูกจองมากที่สุด</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l8-4v18" />
+              <path d="M19 21V11l-6-4" />
+              <path d="M9 9v.01" />
+              <path d="M9 12v.01" />
+              <path d="M9 15v.01" />
+              <path d="M9 18v.01" />
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-value-row kpi-room-value-row">
+          <span id="kpi-top-room-dot" class="kpi-room-dot" aria-hidden="true"></span>
+          <span id="kpi-top-room" class="kpi-value kpi-value-text">-</span>
+        </div>
+        <p id="kpi-top-room-sub" class="kpi-sub">กำลังคำนวณสถิติรายห้อง...</p>
+      </article>
+
+      <article class="kpi-card kpi-card-hours">
+        <div class="kpi-header">
+          <span class="kpi-label">ชั่วโมงการใช้ห้องรวม</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpi-total-hours" class="kpi-value">-</span>
+          <span class="kpi-unit">ชั่วโมง</span>
+        </div>
+        <p id="kpi-total-hours-sub" class="kpi-sub">กำลังคำนวณระยะเวลารวม...</p>
+      </article>
+
+      <article id="kpi-overcap-card" class="kpi-card kpi-card-overcap">
+        <div class="kpi-header">
+          <span class="kpi-label">เกินความจุห้อง</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpi-overcap-count" class="kpi-value">-</span>
+          <span class="kpi-unit">รายการ</span>
+        </div>
+        <p id="kpi-overcap-sub" class="kpi-sub">กำลังตรวจสอบความจุห้อง...</p>
+      </article>
+    </section>
+
+    <!-- 2. แถบตัวกรอง (ใต้การ์ดสรุป) -->
+    <section class="filter-bar" aria-label="ตัวกรองรายการจองห้องประชุม">
+      <div class="filter-controls">
+        <div class="filter-field">
+          <label for="filter-room">ห้องประชุม</label>
+          <select id="filter-room" class="filter-select">
+            <option value="all">ทุกห้อง</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="filter-department">หน่วยงาน</label>
+          <select id="filter-department" class="filter-select">
+            <option value="all">ทุกหน่วยงาน</option>
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          <button
+            id="filter-conflict-only"
+            type="button"
+            class="btn-toggle-conflict"
+            aria-pressed="false"
+          >
+            <span class="btn-dot" aria-hidden="true"></span>
+            <span>แสดงเฉพาะรายการที่ชน</span>
+          </button>
+
+          <button id="filter-reset" type="button" class="btn-reset" disabled>
+            ล้างตัวกรอง
+          </button>
+        </div>
+      </div>
+
+      <div id="filter-summary" class="filter-summary" aria-live="polite">
+        กำลังแสดงทั้งหมด - รายการ
+      </div>
+    </section>
+
+    <!-- 3. หัวข้อ ช่วงวันที่ของสัปดาห์ และคำอธิบายสีประจำห้อง -->
+    <header class="page-header">
+      <div class="header-top">
+        <div class="header-title-group">
+          <h1>ตารางการใช้ห้องประชุมรายสัปดาห์</h1>
+          <p id="week-range" class="week-range">กำลังโหลดข้อมูลตารางการจอง...</p>
+        </div>
+        <div class="header-meta">
+          <span class="meta-pill">เวลาทำการ 08:00 – 17:00 น.</span>
+        </div>
+      </div>
+
+      <div class="legend-bar">
+        <span class="legend-heading">สีประจำห้องประชุม</span>
+        <div id="room-legend" class="room-legend" aria-label="คำอธิบายสีประจำห้องประชุม"></div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+        กำลังอ่านข้อมูลจากไฟล์ room-bookings.csv ...
+      </div>
+
+      <!-- 4. ตารางรายสัปดาห์ -->
+      <section class="calendar-card" aria-label="ตารางการจองห้องประชุมวันจันทร์ถึงวันศุกร์">
+        <div id="calendar-empty" class="empty-state is-hidden" role="status" aria-live="polite">
+          <div class="empty-state-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              <line x1="8" y1="11" x2="14" y2="11" />
+            </svg>
+          </div>
+          <h3>ไม่พบรายการจองห้องประชุมที่ตรงตามเงื่อนไข</h3>
+          <p id="calendar-empty-desc">ลองปรับเปลี่ยนห้อง หน่วยงาน หรือล้างตัวกรองเพื่อดูรายการทั้งหมด</p>
+          <button id="empty-reset-btn" type="button" class="btn-reset btn-reset-primary">
+            ล้างตัวกรองทั้งหมด
+          </button>
+        </div>
+
+        <div id="calendar-scroll" class="calendar-scroll">
+          <div id="weekly-calendar" class="weekly-calendar"></div>
+        </div>
+
+        <div id="mobile-schedule" class="mobile-schedule" aria-label="รายการจองห้องประชุมเรียงตามวัน"></div>
+      </section>
+
+      <!-- 5. รายการคู่ที่เวลาชนกันใต้ตาราง -->
+      <section id="conflict-section" class="conflict-section" aria-label="รายการคู่ที่เวลาชนกัน">
+        <div class="conflict-section-header">
+          <div class="conflict-title-group">
+            <h2>รายการคู่ที่เวลาชนกัน</h2>
+            <p class="conflict-subtitle">
+              เงื่อนไข: ห้องเดียวกัน วันเดียวกัน และช่วงเวลาทับซ้อนกัน (รายการที่จบและเริ่มต่อกันพอดีไม่นับว่าชน)
+            </p>
+          </div>
+          <span id="conflict-section-count" class="conflict-count-badge">- คู่</span>
+        </div>
+        <div id="conflict-list" class="conflict-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- หน้าต่างรายละเอียดการจอง -->
+  <div
+    id="booking-modal"
+    class="modal-backdrop is-hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="modal-dialog" role="document">
+      <div class="modal-header">
+        <div class="modal-header-main">
+          <div id="modal-badges" class="modal-badges"></div>
+          <h2 id="modal-title" class="modal-title">รายละเอียดการจอง</h2>
+        </div>
+        <button
+          id="modal-close-btn"
+          type="button"
+          class="modal-close-btn"
+          aria-label="ปิดหน้าต่างรายละเอียด"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div id="modal-alerts" class="modal-alerts"></div>
+
+        <dl class="detail-list">
+          <div class="detail-row">
+            <dt>เลขที่จอง</dt>
+            <dd id="detail-id">-</dd>
+          </div>
+          <div class="detail-row">
+            <dt>หัวข้อ</dt>
+            <dd id="detail-topic">-</dd>
+          </div>
+          <div class="detail-row">
+            <dt>หน่วยงาน</dt>
+            <dd id="detail-department">-</dd>
+          </div>
+          <div class="detail-row">
+            <dt>ห้อง</dt>
+            <dd id="detail-room">-</dd>
+          </div>
+          <div class="detail-row">
+            <dt>วันเวลา</dt>
+            <dd id="detail-datetime">-</dd>
+          </div>
+          <div class="detail-row">
+            <dt>จำนวนผู้เข้าร่วม</dt>
+            <dd id="detail-attendees">-</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="modal-footer">
+        <button id="modal-footer-close" type="button" class="btn-reset btn-reset-primary">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
